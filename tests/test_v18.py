@@ -2,6 +2,7 @@
 import json
 import time
 
+from ghost_trader import timeutil
 from ghost_trader.api import App
 from ghost_trader.market import DemoProvider
 from tests.conftest import at, q
@@ -46,6 +47,7 @@ def test_position_panel_chances_now_and_at_open(home):
 
 
 def test_outcomes_range_filters_by_open_date(home):
+    timeutil.freeze(at(2026, 11, 20, 10))   # the ranges count back from today, so pin it
     a = ready(home)
     led = a.led
     for when in (at(2026, 9, 1, 10), at(2026, 11, 9, 10)):

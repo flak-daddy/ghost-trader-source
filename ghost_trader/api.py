@@ -265,20 +265,27 @@ class App:
         return out
 
     # ------------------------------------------------------------------ chain
+    @staticmethod
+    def _is_friday_exp(d):
+        """A Friday expiration, or the Thursday it moves to when Friday is a market holiday."""
+        return d.weekday() == 4 or (d.weekday() == 3 and not marketcal.is_trading_day(d + dt.timedelta(days=1)))
+
     def _exp_groups(self, exps):
+        """Dropdown groups, in the order shown: this week, then every Friday (weekly and monthly), then the other
+        weekdays (Mon/Wed on the big ETFs), then LEAPS. Each group is in date order."""
         today = timeutil.today_ct()
         mon = today - dt.timedelta(days=today.weekday())
-        groups = {"This week": [], "Weeklies": [], "Monthlies": [], "LEAPS": []}
+        groups = {"This week": [], "Fridays": [], "Other days": [], "LEAPS": []}
         for e in exps:
             d = dt.date.fromisoformat(e)
             if d < mon + dt.timedelta(days=7):
                 g = "This week"
             elif (d - today).days > 270:
                 g = "LEAPS"
-            elif 15 <= d.day <= 21 and d.weekday() in (3, 4):
-                g = "Monthlies"
+            elif self._is_friday_exp(d):
+                g = "Fridays"
             else:
-                g = "Weeklies"
+                g = "Other days"
             groups[g].append({"exp": e, "label": timeutil.fmt_exp(e), "dte": (d - today).days})
         return [[k, v] for k, v in groups.items() if v]
 

@@ -207,8 +207,25 @@ def test_expiration_list_groups(home):
     a = make(home)
     wait_startup(a)
     g = dict(a._exp_groups(a.quotes.expirations()))
-    assert "This week" in g or "Weeklies" in g
+    assert "This week" in g or "Fridays" in g
     assert all(dt.date.fromisoformat(x["exp"]) >= timeutil.today_ct() for v in g.values() for x in v)
+
+
+def test_expiration_dropdown_lists_fridays_together(home):
+    """Yahoo's real TQQQ list on Fri 2026-12-11: every Friday (weekly or monthly) sits in one dated group, and the
+    holiday-shifted Thursdays (Dec 24, Dec 31, Jun 17 2027) count as Fridays; Mon/Wed go under 'Other days'."""
+    timeutil.freeze(dt.datetime(2026, 12, 11, 9, 0, tzinfo=timeutil.CT))
+    a = make(home)
+    exps = ["2026-12-11", "2026-12-14", "2026-12-16", "2026-12-18", "2026-12-21", "2026-12-23", "2026-12-24",
+            "2026-12-31", "2027-01-08", "2027-01-15", "2027-01-22", "2027-01-29", "2027-03-19", "2027-06-17",
+            "2028-01-21", "2029-01-19"]
+    g = {k: [x["exp"] for x in v] for k, v in a._exp_groups(exps)}
+    assert g["This week"] == ["2026-12-11"]
+    assert g["Fridays"] == ["2026-12-18", "2026-12-24", "2026-12-31", "2027-01-08", "2027-01-15", "2027-01-22",
+                            "2027-01-29", "2027-03-19", "2027-06-17"]
+    assert g["Other days"] == ["2026-12-14", "2026-12-16", "2026-12-21", "2026-12-23"]
+    assert g["LEAPS"] == ["2028-01-21", "2029-01-19"]
+    assert list(g) == ["This week", "Fridays", "Other days", "LEAPS"]
 
 
 def test_blank_after_hours_quotes_use_last_good(home):
